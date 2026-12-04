@@ -12,7 +12,7 @@
   <meta property="og:url" content="https://lvndquist.com/slow-moving">
   <meta property="og:title" content="lvndquist - Slow Moving">
   <meta property="og:description" content="Slow Moving by lvndquist, Out January 1st, 2027. Pre-save now!">
-  <meta property="og:image" content="https://www.lvndquist.com/slow-moving/preview.jpg">
+  <meta property="og:image" content="https://lvndquist.com/slow-moving/preview.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="lvndquist - Slow Moving">
@@ -21,13 +21,14 @@
   <meta name="twitter:url" content="https://lvndquist.com/slow-moving">
   <meta name="twitter:title" content="lvndquist - Slow Moving">
   <meta name="twitter:description" content="Slow Moving by lvndquist, Out January 1st, 2027. Pre-save now!">
-  <meta name="twitter:image" content="https://www.lvndquist.com/slow-moving/preview.jpg">
+  <meta name="twitter:image" content="https://lvndquist.com/slow-moving/preview.jpg">
 
   <title>lvndquist - Slow Moving</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="https://lvndquist.com/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="https://lvndquist.com/favicon.png">
   <link rel="canonical" href="https://lvndquist.com/slow-moving">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body oncontextmenu="return false;">
   <div class="bg-wrap" aria-hidden="true">
@@ -59,7 +60,7 @@
 
     <div id="raffle-view" class="overlay-card" hidden>
       <h1 class="raffle-heading">Thanks for pre-saving!</h1>
-      <p class="raffle-copy">Enter your email below to enter the raffle for a free Slow Moving CD and get updates on future releases.</p>
+      <p id="raffle-intro" class="raffle-copy">Enter your email below to enter the raffle for a free Slow Moving CD and get updates on future releases.</p>
 
       <form id="raffle-form" class="raffle-form" novalidate>
         <input
@@ -72,10 +73,17 @@
           required
         >
 
+        <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+          <label for="raffle-company">Website or company</label>
+          <input id="raffle-company" name="company" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
         <label class="raffle-check">
           <input id="raffle-confirm" name="confirm" type="checkbox" required>
           <span>Confirm raffle entry &amp; future release updates</span>
         </label>
+
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGf3CaW724vxX2Bm" data-theme="dark"></div>
 
         <button id="raffle-submit" type="submit" class="raffle-submit">Submit</button>
       </form>
@@ -147,14 +155,39 @@
     loadNextSource();
 
     const RAFFLE_ENDPOINT = "https://slm-raffler.snowtoucan.workers.dev";
+    const formOpenedAt = Date.now();
+
+    async function getDeviceId() {
+      const raw = [
+        navigator.userAgent,
+        navigator.language,
+        screen.width + "x" + screen.height + "x" + screen.colorDepth,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+        navigator.hardwareConcurrency || "",
+        navigator.platform || ""
+      ].join("|");
+
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+      return Array.from(new Uint8Array(buf))
+        .slice(0, 12)
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    let cachedDeviceId = "";
+    getDeviceId().then((id) => {
+      cachedDeviceId = id;
+    });
 
     const params = new URLSearchParams(window.location.search);
     const isSaved = params.get("save") === "1";
 
     const presaveView = document.getElementById("presave-view");
     const raffleView = document.getElementById("raffle-view");
+    const raffleIntro = document.getElementById("raffle-intro");
     const raffleForm = document.getElementById("raffle-form");
     const emailInput = document.getElementById("raffle-email");
+    const honeypotInput = document.getElementById("raffle-company");
     const confirmInput = document.getElementById("raffle-confirm");
     const submitBtn = document.getElementById("raffle-submit");
     const statusEl = document.getElementById("raffle-status");
@@ -172,7 +205,11 @@
 
     raffleForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const email = emailInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
+      const honeypot = honeypotInput ? honeypotInput.value.trim() : "";
+      const elapsedMs = Date.now() - formOpenedAt;
+      const turnstileInput = raffleForm.querySelector('[name="cf-turnstile-response"]');
+      const turnstileToken = turnstileInput ? turnstileInput.value : "";
 
       if (!email || !emailInput.checkValidity()) {
         setStatus("Please enter a valid email address.", true);
@@ -186,10 +223,17 @@
         return;
       }
 
+      if (!turnstileToken) {
+        setStatus("Please complete the verification check first.", true);
+        return;
+      }
+
       submitBtn.disabled = true;
       submitBtn.textContent = "Submitting...";
 
       try {
+        const deviceId = cachedDeviceId || (await getDeviceId());
+
         if (RAFFLE_ENDPOINT) {
           const response = await fetch(RAFFLE_ENDPOINT, {
             method: "POST",
@@ -201,21 +245,29 @@
               email,
               confirmed: true,
               release: "Slow Moving EP",
-              source: window.location.href
+              source: window.location.href,
+              turnstileToken,
+              deviceId,
+              honeypot,
+              elapsedMs
             })
           });
 
+          const data = await response.json().catch(() => ({}));
+
           if (!response.ok) {
-            throw new Error("Request failed");
+            if (window.turnstile) window.turnstile.reset();
+            throw new Error(data.error || "Request failed");
           }
         }
 
+        raffleIntro.hidden = true;
         raffleForm.hidden = true;
-        setStatus("Confirmed — thanks for entering the Slow Moving CD raffle and signing up for future updates.");
+        setStatus("Confirmed - thanks for entering the Slow Moving CD raffle and signing up for future updates.");
       } catch (err) {
         submitBtn.disabled = false;
         submitBtn.textContent = "Submit";
-        setStatus("Something went wrong sending that. Try again in a moment.", true);
+        setStatus(err.message || "Something went wrong sending that. Try again in a moment.", true);
       }
     });
   </script>
