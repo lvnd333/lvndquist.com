@@ -1,16 +1,8 @@
 {
   "name": "lvndquist-com",
-  "main": "worker.js",
   "compatibility_date": "2026-12-04",
   "assets": {
     "directory": ".",
-    "binding": "ASSETS"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "slow-moving-raffle",
-      "database_id": "2b556a25-45be-4233-be29-cd4a962e2ae6"
-    }
-  ]
+    "html_handling": "auto-trailing-slash"
+  }
 }
