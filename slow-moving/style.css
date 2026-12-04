@@ -113,8 +113,8 @@ body {
 
 .release-copy a {
   color: #ffffff;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
+  /*text-underline-offset: 2px;*/
 }
 
 .release-copy a:hover,
