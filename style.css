@@ -60,7 +60,7 @@ iframe {
 }
 
 img {
-  width: min(85vw, 350px);
+  width: min(85vw, 320px);
   height: auto;
   filter: invert(1);
   pointer-events: none;
@@ -85,4 +85,3 @@ nav svg {
   height: 24px;
   fill: #fff;
 }
-
