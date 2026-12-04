@@ -1,7 +1,16 @@
 {
-  "name": "lvndquist-com",
+"name": "lvndquist-com",
+  "main": "worker.js",
   "compatibility_date": "2026-12-04",
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "slow-moving-db",
+      "database_id": "ede08cb7-2af7-4859-8312-329c3f08bf6a"
+    }
+  ]
 }
