@@ -59,7 +59,7 @@
     </div>
 
     <div id="raffle-view" class="overlay-card" hidden>
-      <h1 class="raffle-heading">Thanks for pre-saving!</h1>
+      <h1 id="raffle-heading" class="raffle-heading">Thanks for pre-saving!</h1>
       <p id="raffle-intro" class="raffle-copy">Enter your email below to enter the raffle for a free Slow Moving CD and get updates on future releases.</p>
 
       <form id="raffle-form" class="raffle-form" novalidate>
@@ -83,7 +83,7 @@
           <span>Confirm raffle entry &amp; future release updates</span>
         </label>
 
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGf3CaW724vxX2Bm" data-theme="dark"></div>
+        <div class="cf-turnstile" data-sitekey="YOUR_TURNSTILE_SITE_KEY" data-theme="dark"></div>
 
         <button id="raffle-submit" type="submit" class="raffle-submit">Submit</button>
       </form>
@@ -155,6 +155,7 @@
     loadNextSource();
 
     const RAFFLE_ENDPOINT = "https://slm-raffler.snowtoucan.workers.dev";
+    const SUBMITTED_STORAGE_KEY = "slm_raffle_submitted_v1";
     const formOpenedAt = Date.now();
 
     async function getDeviceId() {
@@ -184,6 +185,7 @@
 
     const presaveView = document.getElementById("presave-view");
     const raffleView = document.getElementById("raffle-view");
+    const raffleHeading = document.getElementById("raffle-heading");
     const raffleIntro = document.getElementById("raffle-intro");
     const raffleForm = document.getElementById("raffle-form");
     const emailInput = document.getElementById("raffle-email");
@@ -192,15 +194,28 @@
     const submitBtn = document.getElementById("raffle-submit");
     const statusEl = document.getElementById("raffle-status");
 
-    if (isSaved) {
-      presaveView.hidden = true;
-      raffleView.hidden = false;
-    }
-
     function setStatus(message, isError = false) {
       statusEl.textContent = message;
       statusEl.classList.toggle("is-error", isError);
       statusEl.hidden = false;
+    }
+
+    function showAlreadySubmittedState() {
+      raffleHeading.textContent = "Already submitted!";
+      raffleIntro.hidden = true;
+      raffleForm.hidden = true;
+      setStatus("You've already entered the Slow Moving CD raffle from this browser - thanks for signing up!");
+    }
+
+    if (isSaved) {
+      presaveView.hidden = true;
+      raffleView.hidden = false;
+
+      try {
+        if (localStorage.getItem(SUBMITTED_STORAGE_KEY) === "1") {
+          showAlreadySubmittedState();
+        }
+      } catch {}
     }
 
     raffleForm.addEventListener("submit", async (event) => {
@@ -260,6 +275,10 @@
             throw new Error(data.error || "Request failed");
           }
         }
+
+        try {
+          localStorage.setItem(SUBMITTED_STORAGE_KEY, "1");
+        } catch {}
 
         raffleIntro.hidden = true;
         raffleForm.hidden = true;
