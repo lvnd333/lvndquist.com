@@ -1,5 +1,5 @@
 {
-"name": "lvndquist-com",
+  "name": "lvndquist-com",
   "main": "worker.js",
   "compatibility_date": "2026-12-04",
   "assets": {
@@ -9,8 +9,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "slow-moving-db",
-      "database_id": "ede08cb7-2af7-4859-8312-329c3f08bf6a"
+      "database_name": "slow-moving-raffle",
+      "database_id": "2b556a25-45be-4233-be29-cd4a962e2ae6"
     }
   ]
 }
